@@ -2,7 +2,7 @@
 
 This repository contains code for paper "Strategic allocation of social goods in the evolution of cooperation".
 
-The code includes MATLAB implementations of (i) gradient-based optimization of donation structures, (ii) exact optimization for single-recipient donation structures, and (iii) calculation of critical benefit-to-cost ratios for asymmetric interaction networks. It also includes Python scripts for evolutionary simulations.
+The code includes MATLAB implementations of (i) exact optimization for single-recipient donation structures, (ii) exact optimization for multi-recipient donation structures, and (iii) calculation of critical benefit-to-cost ratios for asymmetric interaction networks. It also includes Python scripts for evolutionary simulations.
 
 ## Repository contents
 
@@ -10,14 +10,12 @@ The code includes MATLAB implementations of (i) gradient-based optimization of d
 
 | File | Purpose |
 |---|---|
-| `opt_RMSprop_single_recipient.mlx` | Runs RMSprop-style gradient-based optimization for the single-recipient donation case. |
-| `opt_RMSprop_multiple_recipient.mlx` | Runs RMSprop-style gradient-based optimization for the multiple-recipient donation case. |
-| `gradient_single_recipient.mlx` | Calculates the objective and gradient used by the single-recipient optimization routine (called in `opt_RMSprop_single_recipient.mlx`). |
-| `gradient_multiple_recipients.mlx` | Calculates the objective and gradient used by the multiple-recipient optimization routine (called in `opt_RMSprop_multiple_recipient.mlx`). |
 | `opt_bcr_exact_single_recipient.mlx` | Exact optimization solution for the single-recipient case under the DB update rule (applied in the main text). |
 | `opt_bcr_exact_single_recipient_pc.mlx` | Exact optimization solution for the single-recipient case under the PC update rule. |
 | `opt_bcr_exact_single_recipient_im.mlx` | Exact optimization solution for the single-recipient case under the IM update rule. |
-| `opt_bcr_exact_test.mlx` | Demo script that loads an example network, calculates remeeting times, and calls `opt_bcr_exact_single_recipient`. |
+| `opt_bcr_exact_single_test.mlx` | Demo script that loads an example network, calculates remeeting times, and calls `opt_bcr_exact_single_recipient`. |
+| `opt_bcr_exact_multiple_recipient.mlx` | Exact optimization solution for the multiple-recipient case (applied in the main text). |
+| `opt_bcr_exact_multiple_test.mlx` | Demo script that loads an example network, calculates remeeting times, and calls `opt_bcr_exact_multiple_test.mlx`. |
 | `getBCratioAsymInteract.m` | Calculates the critical benefit-to-cost ratio for a replacement graph with strategic allocations of social goods. |
 | `findRemeetingTimes.m` | Calculates random-walk remeeting times from the replacement-network adjacency matrix (supplied files for the above programs). |
 | `cartProd.m` | product graph used by `findRemeetingTimes.m`.                |
@@ -73,9 +71,9 @@ They also import project-specific helper functions from `utils` (`rand_pick_list
 
 ### 1. Exact single-recipient optimization
 
-The demo `opt_bcr_exact_test.mlx` provides an example of how to calculate an exact single-recipient solution.
+The demo `opt_bcr_exact_single_test.mlx` provides an example of how to calculate an exact single-recipient solution.
 
-1. Open `opt_bcr_exact_test.mlx` in MATLAB.
+1. Open `opt_bcr_exact_single_test.mlx` in MATLAB.
 2. Make sure `BA_n20_k6_idx2.mat` is in the current working directory.
 3. Run the Live Script.
 
@@ -96,41 +94,32 @@ The returned variables are:
 
 The results in Fig. 3a and b then can be reproduced. Note that the exact optimization results(Fig. 3d and Fig.4c,d) can be reproduced using `opt_bcr_exact_single_recipient`. 
 
-### 2. Gradient-based optimization: single recipient
+### 2.  Exact multiple-recipient optimization
 
-1. Open `opt_RMSprop_single_recipient.mlx`.
-2. Ensure `BA_n100_k6_idx0.mat` is in the current working directory.
+The demo `opt_bcr_exact_multiple_test.mlx` provides an example of how to calculate an exact multiple-recipient solution.
+
+1. Open `opt_bcr_exact_multiple_test.mlx` in MATLAB.
+2. Make sure `BA_n100_k6_idx0.mat` is in the current working directory.
 3. Run the Live Script.
 
-The settings currently shown in the script include:
+The main calculation follows this pattern:
 
-- `epoch = 100000`: maximum number of iterations;
-- `eta = 0.01`: step-size parameter;
-- `alpha = 0.9`: moving-average parameter for squared gradients;
-- `epsilon = 1e-6`: numerical stabilizer;
-- `rho = 1.01`: growth factor for penalty parameters;
+```matlab
+load('BA_n100_k6_idx0.mat')
+Rem = findRemeetingTimes(mAdj);
+[opt_bcr_array,opt_mInt] = opt_bcr_exact_multiple_recipient(mAdj,Rem);
+opt_bcr = opt_bcr_array(end);
+```
 
-The script stops early when the average absolute update falls below its convergence threshold. It creates variables including `bcr_array`, `f_penalty_array`, `hidden_t`, `mInt_process`, and `mInt_opt`. 
+The returned variables are:
 
-### 3. Gradient-based optimization: multiple recipients
+- `opt_bcr`: critical benefit-to-cost ratio for the exact solution;
+- `opt_mInt`: optimized single-recipient donation structure;
+- `opt_bcr_array`: critical benefit-to-cost ratio during the iteration.
 
-1. Open `opt_RMSprop_multiple_recipient.mlx`.
-2. Ensure `BA_n100_k6_idx0.mat` is in the current working directory.
-3. Run the Live Script.
+The results in Fig. 6a-c then can be reproduced. 
 
-The settings currently shown in the script include:
-
-- `epoch = 100000`: maximum number of iterations;
-- `eta = 0.1`: step-size parameter;
-- `alpha = 0.9`;
-- `epsilon = 1e-6`;
-- `rho = 1.01`;
-
-The script stops early when the average absolute update falls below its convergence threshold. It creates variables including `bcr_array`, `f_penalty_array`, `hidden_t`, `mInt_process`, and `mInt_opt`. 
-
-The results in Fig. 6a-d then can be reproduced. 
-
-### 4. Critical benefit-to-cost ratio for strategic allocation of social goods
+### 3. Critical benefit-to-cost ratio for strategic allocation of social goods
 
 The function `getBCratioAsymInteract.m` calculates the critical benefit-to-cost ratio when the replacement graph and interaction graph may differ. Its first input is the adjacency matrix of the replacement graph. The interaction graph and a precomputed remeeting-time matrix can be supplied as optional inputs.
 
@@ -159,7 +148,7 @@ bcr = getBCratioAsymInteract(mAdj);
 
 This minimal example uses the same adjacency matrix for replacement and interaction. To reproduce Fig. 2c and Fig. 4e, use the replacement matrix, interaction matrix, and parameter settings used for those panels in the manuscript.
 
-### 5. Python fixation-probability simulations
+### 4. Python fixation-probability simulations
 
 The Python files are simulation entry points. They require `utils.py` and the input data specified below.
 
@@ -177,7 +166,6 @@ The MATLAB `.mat` files contain an adjacency matrix named `mAdj`. For the exampl
 ## Outputs 
 
 - The exact-solution demo leaves its returned variables in the MATLAB workspace.
-- The RMSprop scripts create optimization histories and optimized donation-structure variables in the MATLAB workspace. Saving commands in the supplied scripts may be commented out.
 - `getBCratioAsymInteract` returns a scalar critical benefit-to-cost ratio.
 
 ## Mapping code to manuscript results
@@ -186,14 +174,10 @@ The MATLAB `.mat` files contain an adjacency matrix named `mAdj`. For the exampl
 |---|---|---|
 | Fig. 2b | `ba_fix_prob_donate_2rand.py`  `ba_fix_prob_donate_2allneighbor.py` | Fixation probability numerical simulations. |
 | Fig. 2c | `getBCratioAsymInteract.m` | Critical benefit-to-cost ratio for asymmetric interaction structure. |
-| Fig. 3a,b | `opt_bcr_exact_test.mlx`, `opt_bcr_exact_single_recipient.mlx` | Exact single-recipient optimization demo file. |
+| Fig. 3a,b | `opt_bcr_exact_test.mlx`, `opt_bcr_exact_single_recipient.mlx` | Exact single-recipient optimization. |
 | Fig. 3d and Fig. 4c,d | `opt_bcr_exact_single_recipient.mlx` | Exact single-recipient solution. |
 | Fig. 4e | `getBCratioAsymInteract.m` | Critical benefit-to-cost ratio for strategic allocations of social goods. |
-| Fig. 6a–d | `opt_RMSprop_multiple_recipient.mlx` `opt_RMSprop_single_recipient.mlx` | Single and multiple-recipient gradient-based optimization, according to the current README. |
-| Gradient-based single-recipient optimization | `opt_RMSprop_single_recipient.mlx`, `gradient_single_recipient.mlx` | RMSprop-style update and penalty terms. |
-| Gradient-based multiple-recipient optimization | `opt_RMSprop_multiple_recipient.mlx`, `gradient_multiple_recipients.mlx` | RMSprop-style update and penalty terms. |
-| PC exact solution | `opt_bcr_exact_single_recipient_pc.mlx` | Exact single-recipient optimization under the PC update rule. |
-| IM exact solution | `opt_bcr_exact_single_recipient_im.mlx` | Exact single-recipient optimization under the IM update rule. |
+| Fig. 6a–c | `opt_bcr_exact_multiple_test.mlx`, `opt_bcr_exact_multiple_recipient.mlx` | Exact multiple-recipient optimization. |
 
 
 
